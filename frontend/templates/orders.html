@@ -1,0 +1,134 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}
+<title>My Orders - SmartRetail</title>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.orders-page {
+    min-height: calc(100vh - 64px);
+    background:
+        radial-gradient(820px 380px at 6% -8%, rgba(14, 165, 233, 0.18), transparent 52%),
+        radial-gradient(860px 420px at 100% 0%, rgba(37, 99, 235, 0.14), transparent 54%),
+        linear-gradient(180deg, #f4f8ff 0%, #edf5ff 45%, #f8fbff 100%);
+}
+
+.orders-hero {
+    border-radius: 24px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: linear-gradient(128deg, rgba(15, 23, 42, 0.97), rgba(30, 64, 175, 0.95));
+    box-shadow: 0 28px 68px rgba(15, 23, 42, 0.24);
+}
+
+.orders-panel {
+    border-radius: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+}
+
+.status-chip {
+    border-radius: 999px;
+    padding: 0.22rem 0.62rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.status-completed,
+.status-paid {
+    color: #065f46;
+    background: #d1fae5;
+}
+
+.status-pending {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.status-failed,
+.status-cancelled {
+    color: #991b1b;
+    background: #fee2e2;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="orders-page">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="orders-hero p-7 mb-8 text-white">
+        <p class="text-xs tracking-[0.18em] uppercase font-bold text-sky-200">Profile</p>
+        <h1 class="text-3xl sm:text-4xl font-black mt-2">
+            <i class="fas fa-receipt text-sky-300 mr-3"></i>My Orders
+        </h1>
+        <p class="text-slate-200 mt-2">Track your recent purchases and payment status.</p>
+    </div>
+
+    <div class="orders-panel overflow-hidden">
+        {% if orders and orders|length > 0 %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Order</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Date</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Items</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Amount</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Method</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Status</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-600">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+                        <td class="px-5 py-4 font-bold text-slate-900">#{{ order.id }}</td>
+                        <td class="px-5 py-4 text-sm text-slate-700">{{ order.created_at.strftime('%d %b %Y, %I:%M %p') if order.created_at else '-' }}</td>
+                        <td class="px-5 py-4 text-sm text-slate-700">{{ order.item_count }}</td>
+                        <td class="px-5 py-4 font-semibold text-slate-900">INR {{ '%.2f'|format(order.total_amount) }}</td>
+                        <td class="px-5 py-4 text-sm text-slate-700">{{ order.payment_method }}</td>
+                        <td class="px-5 py-4">
+                            {% set status_key = (order.payment_status or 'pending')|lower %}
+                            <span class="status-chip status-{{ status_key }}">{{ order.payment_status }}</span>
+                        </td>
+                        <td class="px-5 py-4">
+                            <div class="flex items-center gap-2">
+                                <a href="/payment-success?order_id={{ order.id }}" class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100">
+                                    <i class="fas fa-eye"></i>
+                                    View
+                                </a>
+                                <form method="post" action="/orders/delete" onsubmit="return confirm('Delete order #{{ order.id }}? This cannot be undone.');">
+                                    <input type="hidden" name="order_id" value="{{ order.id }}" />
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100">
+                                        <i class="fas fa-trash"></i>
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-12 text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                <i class="fas fa-box-open text-slate-500 text-xl"></i>
+            </div>
+            <h2 class="text-xl font-black text-slate-900">No Orders Yet</h2>
+            <p class="text-slate-600 mt-2">You have not placed any order yet. Start shopping to see your order history.</p>
+            <a href="/site" class="inline-flex items-center gap-2 mt-5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
+                <i class="fas fa-store"></i>
+                Go to Store
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}
